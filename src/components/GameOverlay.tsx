@@ -50,7 +50,7 @@ export function GameOverlay() {
         {status === "GAME_OVER" && (
           <>
             <h1 className="text-3xl font-extralight tracking-[0.15em] text-rose-600 uppercase mb-8">
-              Base Destroyed
+              Tank Destroyed
             </h1>
 
             <div className="flex flex-col gap-2.5 pointer-events-auto">

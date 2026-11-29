@@ -4,6 +4,7 @@ import { GitFork, Hammer, Map, Play, RotateCcw } from "lucide-react";
 import { TechTree } from "./TechTree";
 import MechBay from "./MechBay";
 import { MissionSelect } from "./MissionSelect";
+import { audioMixer } from "../utils/audio";
 
 export function MainMenu() {
   const { status, startGame, resetGame, currentLevelId, currentView, setView } =
@@ -55,21 +56,30 @@ export function MainMenu() {
               />
 
               <MenuButton
-                onClick={() => setView("MISSION_SELECT")}
+                onClick={() => {
+                  audioMixer.playSFX("CLICK");
+                  setView("MISSION_SELECT");
+                }}
                 icon={<Map size={14} />}
                 label="OPERATION SELECTION"
                 sub="CAMPAIGN OPERATIONS"
               />
 
               <MenuButton
-                onClick={() => setView("TECH_TREE")}
+                onClick={() => {
+                  audioMixer.playSFX("CLICK");
+                  setView("TECH_TREE");
+                }}
                 icon={<GitFork size={14} />}
                 label="TECHNOLOGY TREE"
                 sub="TECHNOLOGY UPGRADES"
               />
 
               <MenuButton
-                onClick={() => setView("MECH_BAY")}
+                onClick={() => {
+                  audioMixer.playSFX("CLICK");
+                  setView("MECH_BAY");
+                }}
                 icon={<Hammer size={14} />}
                 label="MECHANIC BAY"
                 sub="TURRET UPGRADES & EXPANSIONS"
@@ -78,6 +88,7 @@ export function MainMenu() {
               <div className="mt-4 pt-4 border-t border-stone-900/40">
                 <MenuButton
                   onClick={() => {
+                    audioMixer.playSFX("LOCKED");
                     if (
                       window.confirm(
                         "WARNING: This will PERMANENTLY ERASE ALL PROGRESS. Confirm reset?",
@@ -159,6 +170,7 @@ function MenuButton({
   return (
     <button
       onClick={onClick}
+      onMouseEnter={() => audioMixer.playSFX("HOVER")}
       className={`w-full flex items-center gap-4 border rounded-sm transition-all duration-150 group text-left cursor-pointer active:translate-y-0.5 relative overflow-hidden
         ${danger ? "py-3 px-6" : "py-4 px-6"}
         ${themeClasses}

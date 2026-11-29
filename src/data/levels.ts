@@ -246,7 +246,7 @@ export const CAMPAIGN_MANIFEST: Record<number, ChapterConfig> = {
         id: "3-3",
         name: "Dread Matrix",
         description:
-          "Mainframe protocols are mobilizing massive multi-layered shielding titans toward the wall.",
+          "Mainframe protocols are mobilizing massive multi-layered shielding titans.",
         rewards: { scrap: 18500, alloy: 88, core: 1 },
         waves: [
           {

@@ -8,8 +8,16 @@ import { TurretHotbar } from "./TurretHotbar";
 import { resolveStat } from "../utils/stats";
 
 export default function CommandCenter() {
-  const { unlocks, hp, maxHp, isEmergencyRepairSpent, upgrades } =
-    useGameStore();
+  const {
+    unlocks,
+    hp,
+    maxHp,
+    shield,
+    maxShield,
+    isEmergencyRepairSpent,
+    upgrades,
+  } = useGameStore();
+
   const [hoveredMetric, setHoveredMetric] = useState<"HEALTH" | "STATS" | null>(
     null,
   );
@@ -27,117 +35,236 @@ export default function CommandCenter() {
   );
 
   return (
-    <div className="fixed bottom-0 inset-x-0 w-full h-24 z-50 select-none flex items-end justify-center pb-4 pointer-events-none font-mono">
-      <div className="flex gap-6 items-stretch p-3 bg-stone-950/85 border border-stone-900/60 rounded-sm shadow-2xl backdrop-blur-xs pointer-events-auto">
-        <div className="flex items-center shrink-0">
-          <TurretHotbar />
+    <div
+      className="
+      fixed inset-x-15 bottom-2 z-50
+      flex justify-center
+      pointer-events-none
+      px-10
+      select-none font-mono
+    "
+    >
+      <div
+        className="
+        relative
+        grid
+        grid-cols-[2fr_1.5fr_2fr]
+        items-stretch
+        gap-4
+        w-2/3
+        p-4
+        bg-[#090807]/95
+        border border-stone-700/50
+        rounded-md
+        shadow-[0_0.75rem_3rem_rgba(0,0,0,0.75)]
+        backdrop-blur-md
+        pointer-events-auto
+      "
+      >
+        {/* TOP ACCENT */}
+        <div
+          className="
+          absolute top-0
+          left-[5%] right-[5%]
+          h-px
+          bg-linear-to-r
+          from-transparent via-orange-500/50 to-transparent
+        "
+        />
+
+        {/* WEAPONS */}
+        <div
+          className="
+          min-w-0 flex items-center
+        "
+        >
+          <div className="w-full min-w-0">
+            <TurretHotbar />
+          </div>
         </div>
 
-        <div className="flex flex-col justify-center items-center px-6 border-x border-stone-900/50 min-w-60 gap-2 relative">
+        {/* TANK STATUS */}
+        <div
+          className="
+          min-w-0
+          flex flex-col justify-center
+          gap-2
+          px-4
+          border-x border-stone-800/80
+        "
+        >
+          {/* INTEGRITY */}
           <div
-            className="w-full flex flex-col gap-1.5 cursor-help relative group"
+            className="relative group cursor-help"
             onMouseEnter={() => setHoveredMetric("HEALTH")}
             onMouseLeave={() => setHoveredMetric(null)}
           >
             <AnimatePresence>
               {hoveredMetric === "HEALTH" && (
                 <motion.div
-                  initial={{ opacity: 0, y: 4 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 4 }}
-                  transition={{ duration: 0.1 }}
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-stone-950 border border-stone-900 p-3 rounded-sm shadow-xl flex flex-col gap-1 min-w-42.5 z-50 backdrop-blur-xs pointer-events-none"
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.15 }}
+                  className="
+                    absolute bottom-full left-1/2 -translate-x-1/2
+                    mb-[1vh]
+                    bg-[#100e0b] border border-stone-700
+                    p-2
+                    rounded shadow-2xl
+                    flex flex-col gap-2
+                    w-max max-w-[90vw]
+                    z-50 pointer-events-none
+                  "
                 >
-                  <div className="border-b border-stone-900 pb-1 text-[8px] font-bold uppercase tracking-widest text-orange-500/80">
-                    Wall Integrity
+                  <div className="border-b border-stone-800 pb-2 text-[8px] font-bold uppercase tracking-[0.2em] text-orange-500">
+                    Tank Integrity
                   </div>
-                  <div className="flex flex-col gap-0.5 text-[8px] font-bold text-stone-400 tracking-wider">
-                    <div className="flex justify-between font-mono">
-                      <span>MAX INTEGRITY:</span>
-                      <span className="text-stone-100">
-                        {Math.ceil(hp)} / {maxHp} HP
+
+                  <div className="flex justify-between gap-6 text-[8px] text-stone-400">
+                    <span>MAX INTEGRITY</span>
+                    <span className="text-stone-100">
+                      {Math.ceil(hp)} / {maxHp} HP
+                    </span>
+                  </div>
+
+                  {isNanoRepairUnlocked && (
+                    <div className="flex justify-between gap-6 text-[8px] text-stone-400">
+                      <span>NANO REPAIR</span>
+                      <span className="text-emerald-400">
+                        +{hpRegen} HP / 5s
                       </span>
                     </div>
-                    {isNanoRepairUnlocked && (
-                      <div className="flex justify-between font-mono border-t border-stone-900/50 pt-1 mt-0.5">
-                        <span>NANO REPAIR RATE:</span>
-                        {hpRegen > 0 ? (
-                          <span className="text-emerald-400 font-bold">
-                            +{hpRegen} HP / 5s
-                          </span>
-                        ) : (
-                          <span className="text-stone-600">0.0 HP / 5s</span>
-                        )}
-                      </div>
-                    )}
-                    {isEmergencyRepairUnlocked && (
-                      <div className="flex justify-between font-mono border-t border-stone-900/50 pt-1 mt-0.5">
-                        <span>EMERGENCY REPAIR:</span>
-                        {isEmergencyRepairSpent ? (
-                          <span className="text-red-500">UNAVAILABLE</span>
-                        ) : (
-                          <span className="text-emerald-400">AVAILABLE</span>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                  )}
+
+                  {isEmergencyRepairUnlocked && (
+                    <div className="flex justify-between gap-6 text-[8px] text-stone-400">
+                      <span>EMERGENCY REPAIR</span>
+                      <span
+                        className={
+                          isEmergencyRepairSpent
+                            ? "text-red-500"
+                            : "text-emerald-400"
+                        }
+                      >
+                        {isEmergencyRepairSpent ? "UNAVAILABLE" : "AVAILABLE"}
+                      </span>
+                    </div>
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>
 
-            <div className="flex justify-between items-center text-[8px] font-bold tracking-widest text-stone-500 leading-none">
-              <span className="uppercase text-stone-400 transition-colors group-hover:text-stone-300">
-                Wall Integrity
+            {/* HEALTH BAR */}
+            <div className="flex justify-between items-center mb-0.5">
+              <span
+                className="
+                text-[10px]
+                font-bold uppercase tracking-[0.16em]
+                text-white
+              "
+              >
+                Tank Integrity
               </span>
-              <span className="text-stone-200 font-mono font-bold">
-                {Math.ceil(hp)}HP
+
+              <span className="text-[clamp(0.55rem,0.6vw,0.75rem)] font-bold text-stone-100">
+                {Math.ceil(hp)}
+                <span className="text-stone-500 ml-1">HP</span>
               </span>
             </div>
 
-            <div className="w-full h-0.75 bg-stone-900/40 rounded-2xs overflow-hidden relative">
+            <div
+              className="
+              h-2
+              w-full bg-stone-900
+              rounded-xs overflow-hidden
+              border border-stone-800/80
+            "
+            >
               <div
-                className="h-full bg-linear-to-r from-red-600 via-red-500 to-orange-500 transition-all duration-300 ease-out"
+                className="h-full bg-linear-to-r from-red-700 via-red-500 to-orange-400 transition-all duration-300"
                 style={{
-                  width: `${Math.max(0, Math.min(maxHp, (hp / maxHp) * 100))}%`,
+                  width: `${maxHp > 0 ? Math.max(0, Math.min(100, (hp / maxHp) * 100)) : 0}%`,
+                }}
+              />
+            </div>
+
+            {/* SHIELD BAR */}
+            <div className="flex justify-between items-center mt-1.5 mb-0.5">
+              <span
+                className="
+                 text-[10px]
+                font-bold uppercase tracking-[0.16em]
+                text-white
+              "
+              >
+                Shield Integrity
+              </span>
+
+              <span className="text-[clamp(0.55rem,0.6vw,0.75rem)] font-bold text-stone-100">
+                {Math.ceil(shield)}
+                <span className="text-stone-500 ml-1">SP</span>
+              </span>
+            </div>
+
+            <div
+              className="
+              h-2
+              w-full bg-stone-900
+              rounded-xs overflow-hidden
+              border border-stone-800/80
+            "
+            >
+              <div
+                className="h-full bg-linear-to-r from-blue-700 via-blue-500 to-cyan-400 transition-all duration-300"
+                style={{
+                  width: `${maxShield > 0 ? Math.max(0, Math.min(100, (shield / maxShield) * 100)) : 0}%`,
                 }}
               />
             </div>
           </div>
 
-          {/* TURRET STAT PANEL */}
+          {/* COMBAT STATS */}
           <div
-            className="w-full mt-0.5 relative cursor-help"
+            className="relative cursor-help border-t border-stone-800/70 pt-1"
             onMouseEnter={() => setHoveredMetric("STATS")}
             onMouseLeave={() => setHoveredMetric(null)}
           >
-            {/* TOOLTIP */}
             <AnimatePresence>
               {hoveredMetric === "STATS" && (
                 <motion.div
-                  initial={{ opacity: 0, y: 4 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 4 }}
-                  transition={{ duration: 0.1 }}
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-stone-950 border border-stone-900 p-3 rounded-sm shadow-xl flex flex-col gap-1 min-w-42.5 z-50 backdrop-blur-xs pointer-events-none"
+                  exit={{ opacity: 0, y: 6 }}
+                  className="
+                    absolute bottom-full left-1/2 -translate-x-1/2
+                    mb-[1vh]
+                    bg-[#100e0b] border border-stone-700
+                    p-2
+                    rounded shadow-2xl
+                    w-max max-w-[90vw]
+                    z-50 pointer-events-none
+                  "
                 >
-                  <div className="border-b border-stone-900 pb-1 text-[8px] font-bold uppercase tracking-widest text-orange-500/80">
+                  <div className="border-b border-stone-800 pb-2 text-[8px] font-bold uppercase tracking-[0.2em] text-orange-500">
                     Hardpoint Offense
                   </div>
-                  <div className="flex flex-col gap-1 text-[8px] font-bold text-stone-400 tracking-wider pt-1">
-                    <div className="flex justify-between font-mono">
-                      <span>DAMAGE CAP:</span>
+
+                  <div className="flex flex-col gap-2 text-[8px] text-stone-400 pt-2">
+                    <div className="flex justify-between gap-6">
+                      <span>DAMAGE CAP</span>
                       <span className="text-stone-100">
                         x{dmgMult.toFixed(1)}
                       </span>
                     </div>
-                    <div className="flex justify-between font-mono">
-                      <span>FIRE CADENCE:</span>
+                    <div className="flex justify-between gap-6">
+                      <span>FIRE CADENCE</span>
                       <span className="text-stone-100">
                         x{fireRateMult.toFixed(1)}/s
                       </span>
                     </div>
-                    <div className="flex justify-between font-mono">
-                      <span>CRIT INDEX:</span>
+                    <div className="flex justify-between gap-6">
+                      <span>CRIT INDEX</span>
                       <span className="text-stone-100">
                         {critMult.toFixed(0)}%
                       </span>
@@ -151,17 +278,26 @@ export default function CommandCenter() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        {/* ABILITIES */}
+        <div
+          className="
+          min-w-0
+          flex items-center justify-center
+          gap-2
+        "
+        >
           {Array.from({ length: 4 }).map((_, i) => {
             const targetAbility = unlockedAbilities[i]?.[1];
+
             return (
-              <ActionSlot
-                key={i}
-                abilityId={
-                  targetAbility ? (targetAbility as any).type : undefined
-                }
-                hotkey={i + 1} // Ability hotkeys start at 5 to 8
-              />
+              <div key={i} className="flex-1 min-w-0">
+                <ActionSlot
+                  abilityId={
+                    targetAbility ? (targetAbility as any).type : undefined
+                  }
+                  hotkey={i + 1}
+                />
+              </div>
             );
           })}
         </div>

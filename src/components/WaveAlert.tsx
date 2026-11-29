@@ -55,9 +55,9 @@ export function WaveAlert() {
                     <img
                       src={EnemyIcon}
                       alt={enemyConfig.type}
-                      className="w-4 h-4"
+                      className="w-12"
                     />
-                    <span className="text-[8px] tracking-widest text-stone-200 font-bold uppercase">
+                    <span className="text-xs tracking-widest text-stone-200 font-bold uppercase">
                       {enemyConfig.type}
                     </span>
                   </motion.div>

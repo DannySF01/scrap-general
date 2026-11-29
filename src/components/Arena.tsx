@@ -1,27 +1,53 @@
 import { AnimatePresence } from "framer-motion";
 import { useGameStore } from "../store/useGameStore";
 import { EnemyUnit } from "./EnemyUnit";
-import { BaseWall } from "./BaseWall";
 import CommandCenter from "./CommandCenter";
 import { WaveAlert } from "./WaveAlert";
 import UpperTerminal from "./UpperTerminal";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Player from "./Player";
 import { BulletCanvas } from "./BulletCanvas";
 import desertBackground from "../assets/fields/desert/desert.png";
 import { useHotkeys } from "../hooks/useHotkeys";
+import EnemyProjectiles from "./EnemyProjectiles";
+import { GAME_WIDTH, GAME_HEIGHT } from "../constants/game";
+import { VfxManager } from "./VfxManager";
 
 export function Arena() {
   const { enemies, abilityActive, status } = useGameStore();
   const updatePlayerPosition = useGameStore((state) => state.updatePlayerPos);
 
+  const containerRef = useRef<HTMLDivElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
 
+  const [virtualWidth, setVirtualWidth] = useState(GAME_WIDTH);
+  const [scale, setScale] = useState(1);
+
   useHotkeys();
 
-  const mousePos = useRef({ x: 50, y: 80 });
-  const currentPos = useRef({ x: 50, y: 80 });
+  const mousePos = useRef({ x: GAME_WIDTH / 2, y: 720 });
+  const currentPos = useRef({ x: GAME_WIDTH / 2, y: 720 });
+
+  // Adapt virtual width to the available screen ratio.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+
+      const nextScale = height / GAME_HEIGHT;
+      const nextVirtualWidth = width / nextScale;
+
+      setScale(nextScale);
+      setVirtualWidth(Math.max(GAME_WIDTH, nextVirtualWidth));
+    });
+
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const arena = arenaRef.current;
@@ -29,12 +55,12 @@ export function Arena() {
 
     const handleMouseMove = (e: MouseEvent) => {
       const rect = arena.getBoundingClientRect();
-      let xPercent = ((e.clientX - rect.left) / rect.width) * 100;
-      let yPercent = ((e.clientY - rect.top) / rect.height) * 100;
 
-      // Limits player position within arena
-      mousePos.current.x = Math.max(3, Math.min(97, xPercent));
-      mousePos.current.y = Math.max(79, Math.min(85, yPercent));
+      const x = ((e.clientX - rect.left) / rect.width) * virtualWidth;
+      const y = ((e.clientY - rect.top) / rect.height) * GAME_HEIGHT;
+
+      mousePos.current.x = Math.max(48, Math.min(virtualWidth - 48, x));
+      mousePos.current.y = Math.max(540, Math.min(765, y));
     };
 
     const handleMouseDown = (e: MouseEvent) => {
@@ -53,36 +79,34 @@ export function Arena() {
       useGameStore.getState().setFiring(false);
     };
 
-    // Smooth player movement
     let animationFrameId: number;
 
     const updateLoop = () => {
       if (playerRef.current) {
-        // The lower the ease value, the faster the player moves
         const ease = 0.18;
 
         currentPos.current.x +=
           (mousePos.current.x - currentPos.current.x) * ease;
+
         currentPos.current.y +=
           (mousePos.current.y - currentPos.current.y) * ease;
 
-        // Apply raw 3D hardware translation (Forces GPU execution, zero lag)
-        playerRef.current.style.transform = `translate3d(${currentPos.current.x}vw, ${currentPos.current.y}h, 0) translate(-50%, -50%)`;
+        playerRef.current.style.left = `${currentPos.current.x}px`;
+        playerRef.current.style.top = `${currentPos.current.y}px`;
 
-        // Alternative percentage fallback
-        playerRef.current.style.left = `${currentPos.current.x}%`;
-        playerRef.current.style.top = `${currentPos.current.y}%`;
-
-        updatePlayerPosition(currentPos.current.x, currentPos.current.y);
+        updatePlayerPosition(
+          (currentPos.current.x / virtualWidth) * 100,
+          (currentPos.current.y / GAME_HEIGHT) * 100,
+        );
       }
 
       animationFrameId = requestAnimationFrame(updateLoop);
     };
 
-    arena.addEventListener("mousemove", handleMouseMove, { passive: true });
-    arena.addEventListener("mousedown", handleMouseDown, { passive: true });
-    arena.addEventListener("mouseup", handleMouseUp, { passive: true });
-    arena.addEventListener("mouseleave", handleMouseLeave, { passive: true });
+    arena.addEventListener("mousemove", handleMouseMove);
+    arena.addEventListener("mousedown", handleMouseDown);
+    arena.addEventListener("mouseup", handleMouseUp);
+    arena.addEventListener("mouseleave", handleMouseLeave);
 
     animationFrameId = requestAnimationFrame(updateLoop);
 
@@ -93,43 +117,60 @@ export function Arena() {
       arena.removeEventListener("mouseleave", handleMouseLeave);
       cancelAnimationFrame(animationFrameId);
     };
-  }, [updatePlayerPosition]);
+  }, [updatePlayerPosition, virtualWidth]);
 
   return (
     <div
-      ref={arenaRef}
-      className="relative w-full h-full"
-      style={status === "PLAYING" ? { cursor: "none" } : { cursor: "default" }}
+      ref={containerRef}
+      className="relative w-full h-full overflow-hidden flex items-center justify-center"
     >
-      <Battlefield />
-
-      <UpperTerminal />
-
-      <WaveAlert />
-
-      <BulletCanvas />
-
-      <AnimatePresence>
-        {enemies.map((enemy) => (
-          <EnemyUnit key={enemy.id} enemy={enemy} />
-        ))}
-      </AnimatePresence>
-      {abilityActive.find((a) => a === "NAPALM") && (
-        <div className="napalm-overlay">
-          <div className="fire-glow" />
-        </div>
-      )}
-
       <div
-        ref={playerRef}
-        className="absolute w-30 h-30 z-30 pointer-events-none will-change-[left,top]"
-        style={{ left: "50%", top: "80%", transform: "translate(-50%, -50%)" }}
+        ref={arenaRef}
+        className="relative shrink-0 overflow-hidden"
+        style={{
+          width: virtualWidth,
+          height: GAME_HEIGHT,
+          transform: `scale(${scale})`,
+          transformOrigin: "center",
+          cursor: status === "PLAYING" ? "none" : "default",
+        }}
       >
-        <Player />
-      </div>
+        <Battlefield />
 
-      <BaseWall />
-      <CommandCenter />
+        <UpperTerminal />
+        <WaveAlert />
+
+        <BulletCanvas />
+        <EnemyProjectiles />
+
+        <VfxManager />
+
+        <AnimatePresence>
+          {enemies.map((enemy) => (
+            <EnemyUnit key={enemy.id} enemy={enemy} />
+          ))}
+        </AnimatePresence>
+
+        {abilityActive.find((a) => a === "NAPALM") && (
+          <div className="napalm-overlay">
+            <div className="fire-glow" />
+          </div>
+        )}
+
+        <div
+          ref={playerRef}
+          className="absolute w-30 h-30 z-30 pointer-events-none"
+          style={{
+            left: virtualWidth / 2,
+            top: 720,
+            transform: "translate(-50%, -50%)",
+          }}
+        >
+          <Player />
+        </div>
+
+        <CommandCenter />
+      </div>
     </div>
   );
 }
@@ -154,17 +195,6 @@ const Battlefield = () => {
         style={{
           background:
             "linear-gradient(to bottom, rgba(40,18,6,.12), rgba(15,8,2,.45))",
-          mixBlendMode: "multiply",
-        }}
-      />
-
-      <div
-        className="absolute top-[68%] inset-x-0"
-        style={{
-          background:
-            "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 45%, transparent 100%)",
-          height: "90px",
-          transform: "translateY(16px)",
           mixBlendMode: "multiply",
         }}
       />

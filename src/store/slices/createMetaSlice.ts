@@ -1,16 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { GameState } from "../useGameStore";
 import { REGISTRY } from "../../data/registry";
-import type { Blueprint } from "../../types/game";
-
-export interface MetaSlice {
-  upgrades: Record<string, number>;
-  unlocks: Record<string, boolean>;
-  completedLevels: string[];
-  purchaseUpgrade: (id: string, blueprintCosts: Blueprint["cost"]) => void;
-  purchaseUnlock: (id: string) => void;
-  markLevelCompleted: (levelId: string) => void;
-}
+import type { MetaSlice } from "../../types/game";
 
 export const createMetaSlice: StateCreator<GameState, [], [], MetaSlice> = (
   set,

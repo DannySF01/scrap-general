@@ -1,26 +1,27 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import {
-  createCombatSlice,
-  type CombatSlice,
-} from "./slices/createCombatSlice";
-import {
-  createSystemSlice,
-  type SystemSlice,
-} from "./slices/createSystemSlice";
-import {
-  createAbilitySlice,
-  type AbilitySlice,
-} from "./slices/createAbilitySlice";
-import { createEnemySlice, type EnemySlice } from "./slices/createEnemySlice";
-import { createMetaSlice, type MetaSlice } from "./slices/createMetaSlice";
 import { LEVELS_MANIFEST } from "../data/levels";
+import type {
+  AbilitySlice,
+  AudioSlice,
+  CombatSlice,
+  EnemySlice,
+  MetaSlice,
+  SystemSlice,
+} from "../types/game";
+import { createSystemSlice } from "./slices/createSystemSlice";
+import { createAbilitySlice } from "./slices/createAbilitySlice";
+import { createCombatSlice } from "./slices/createCombatSlice";
+import { createEnemySlice } from "./slices/createEnemySlice";
+import { createMetaSlice } from "./slices/createMetaSlice";
+import { createAudioSlice } from "./slices/createAudioSlice";
 
 export type GameState = SystemSlice &
   CombatSlice &
   AbilitySlice &
   EnemySlice &
-  MetaSlice & {
+  MetaSlice &
+  AudioSlice & {
     tick: (dt: number) => void;
   };
 
@@ -32,6 +33,7 @@ export const useGameStore = create<GameState>()(
       ...createAbilitySlice(set, get, api),
       ...createEnemySlice(set, get, api),
       ...createMetaSlice(set, get, api),
+      ...createAudioSlice(set, get, api),
 
       tick: (dt: number) => {
         const {
@@ -92,6 +94,10 @@ export const useGameStore = create<GameState>()(
         unlocks: state.unlocks,
         currentLevelId: state.currentLevelId,
         completedLevels: state.completedLevels,
+
+        masterVolume: state.masterVolume,
+        sfxVolume: state.sfxVolume,
+        ambientVolume: state.ambientVolume,
       }),
     },
   ),

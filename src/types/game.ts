@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { MenuView } from "../store/slices/createSystemSlice";
 
 export type GameStatus = "IDLE" | "PLAYING" | "PAUSED" | "GAME_OVER";
 export type Rarity = "COMMON" | "RARE" | "EPIC" | "LEGENDARY";
@@ -76,6 +77,9 @@ export interface Bullet {
   speed: number;
   isCrit: boolean;
   isShotgunPellet?: boolean;
+  startY?: number;
+  maxDistanceY?: number;
+  hasBulletBounced?: boolean;
 }
 
 export interface Enemy {
@@ -84,8 +88,10 @@ export interface Enemy {
   hp: number;
   maxHp: number;
   damage: number;
+  fireRate: number;
+  projectileRadius: number;
   speed: number;
-  position: { x: number; y: number };
+  position?: { x: number; y: number };
   reward: number;
   spawnChance: number;
   icon: string;
@@ -95,6 +101,19 @@ export interface Enemy {
   stunnedAt?: number;
   meltedAt?: number;
   hasBulletBounced?: boolean;
+  lastAttackAt?: number;
+}
+
+export interface EnemyProjectile {
+  id: string;
+  x: number;
+  y: number;
+  dirX: number;
+  dirY: number;
+  damage: number;
+  speed: number;
+  radius: number;
+  sourceType: EnemyType;
 }
 
 export interface ScrapDrop {
@@ -104,4 +123,90 @@ export interface ScrapDrop {
   x: number;
   y: number;
   isCollected: boolean;
+}
+
+export interface SystemSlice {
+  status: GameStatus;
+  scrap: number;
+  alloy: number;
+  core: number;
+  luck: number;
+  wave: number;
+  hp: number;
+  baseHp: number;
+  maxHp: number;
+  shield: number;
+  baseShield: number;
+  maxShield: number;
+  currentView: MenuView;
+  currentLevelId: string;
+  lastRegenTime: number;
+  isEmergencyRepairSpent: boolean;
+
+  setView: (view: MenuView) => void;
+  startGame: () => void;
+  togglePause: () => void;
+  restartGame: () => void;
+  resetGame: () => void;
+  quitGame: () => void;
+  syncStats: () => void;
+}
+
+export interface CombatSlice {
+  turrets: Turret[];
+  playerPos: { x: number; y: number };
+  isFiring: boolean;
+  bullets: Bullet[];
+  lastShotTime: number;
+  selectedTurretType: Turret["type"];
+  enemyProjectiles: EnemyProjectile[];
+  shieldActive: boolean;
+  shieldActiveUntil: number;
+  shieldCooldownUntil: number;
+  selectTurret: (type: Turret["type"]) => void;
+  processCombat: (dt: number) => void;
+  dispatchVfx: (
+    pos: Enemy["position"],
+    type: "EXPLOSION" | "CRIT" | "BLOCKED" | "RICOCHET",
+    turretTemplate?: any,
+  ) => void;
+  updatePlayerPos: (x: number, y: number) => void;
+  updateTurretType: (type: Turret["type"]) => void;
+  setFiring: (isFiring: boolean) => void;
+  activateShield: () => void;
+}
+
+export interface EnemySlice {
+  enemies: Enemy[];
+  lastSpawnTime: number;
+  waveTimeLeft: number;
+
+  spawnEnemies: () => void;
+  tickEnemies: (dt: number) => void;
+  selectLevel: (id: string) => void;
+  selectNextLevel: () => void;
+}
+
+export interface AbilitySlice {
+  abilityActive: AbilityType[] | [];
+  cooldowns: Record<AbilityType, number>;
+
+  triggerAbility: (type: AbilityType) => void;
+  tickCooldowns: (dt: number) => void;
+}
+
+export interface MetaSlice {
+  upgrades: Record<string, number>;
+  unlocks: Record<string, boolean>;
+  completedLevels: string[];
+  purchaseUpgrade: (id: string, blueprintCosts: Blueprint["cost"]) => void;
+  purchaseUnlock: (id: string) => void;
+  markLevelCompleted: (levelId: string) => void;
+}
+
+export interface AudioSlice {
+  masterVolume: number;
+  sfxVolume: number;
+  ambientVolume: number;
+  setVolume: (type: "master" | "sfx" | "ambient", value: number) => void;
 }

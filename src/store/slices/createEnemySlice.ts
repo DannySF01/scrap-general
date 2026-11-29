@@ -1,19 +1,9 @@
 import type { StateCreator } from "zustand";
-import type { Enemy } from "../../types/game";
+import type { Enemy, EnemySlice } from "../../types/game";
 import { REGISTRY } from "../../data/registry";
 import type { GameState } from "../useGameStore";
 import { LEVELS_MANIFEST } from "../../data/levels";
 import { resolveStat } from "../../utils/stats";
-
-export interface EnemySlice {
-  enemies: Enemy[];
-  lastSpawnTime: number;
-  waveTimeLeft: number;
-
-  spawnEnemies: () => void;
-  tickEnemies: (dt: number) => void;
-  selectLevel: (id: string) => void;
-}
 
 export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
   set,
@@ -29,6 +19,32 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
       wave: 0,
       waveTimeLeft: 30000,
     }),
+
+  selectNextLevel: () => {
+    const { currentLevelId } = get();
+
+    const [chapter, level] = currentLevelId.split("-");
+    const nextLevelId = `${chapter}-${Number(level) + 1}`;
+
+    const goToNextChapter =
+      !!LEVELS_MANIFEST[`${Number(chapter) + 1}-1`] &&
+      !LEVELS_MANIFEST[nextLevelId];
+
+    const hasMoreLevels = !!LEVELS_MANIFEST[nextLevelId] || goToNextChapter;
+
+    set((state) => ({
+      currentView: undefined,
+      currentLevelId: hasMoreLevels
+        ? goToNextChapter
+          ? `${Number(chapter) + 1}-1`
+          : nextLevelId
+        : state.currentLevelId,
+      wave: 0,
+      waveTimeLeft: 30000,
+      isEmergencyRepairSpent: false,
+      hp: state.maxHp,
+    }));
+  },
 
   spawnEnemies: () => {
     const { enemies, currentLevelId, wave } = get();
@@ -97,12 +113,11 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
     const {
       currentLevelId,
       wave,
-      enemies,
-      waveTimeLeft,
       abilityActive,
       markLevelCompleted,
       upgrades,
       lastRegenTime,
+      currentView,
     } = get();
 
     const levelData = LEVELS_MANIFEST[currentLevelId];
@@ -118,7 +133,7 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
 
     // NANO REPAIR BOTS (TECH)
     let healingPayout = 0;
-    let wallDamagePayout = 0;
+    let tankDamagePayout = 0;
 
     if (now - lastRegenTime >= 5000) {
       healingPayout = resolveStat("regenFlat", 0, upgrades);
@@ -136,19 +151,28 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
 
       const updatedEnemies = state.enemies.map((e) => {
         let nextHp = e.hp;
-        let currentY = e.position.y;
+
+        const enemyPosX = e.position?.x ?? 0;
+        const enemyPosY = e.position?.y ?? 0;
+
+        let currentY = enemyPosY;
+
+        // Overlords spawn minions
+        let lastSpawn = e.lastSpawn;
 
         if (e.type === "OVERLORD") {
-          if (!e.lastSpawn) e.lastSpawn = now;
+          if (!lastSpawn) {
+            lastSpawn = now;
+          } else if (now - lastSpawn > 10000) {
+            lastSpawn = now;
 
-          if (now - e.lastSpawn > 10000) {
-            e.lastSpawn = now;
             const minionTemplate = REGISTRY.ENEMIES.MINION;
+
             spawnedFromOverlord = Array.from({ length: 5 }).map((_, i) => ({
               ...minionTemplate,
               id: `enemy-${now}-${i}`,
               position: {
-                x: e.position.x - 10 + i * 5,
+                x: enemyPosX - 10 + i * 5,
                 y: currentY,
               },
             }));
@@ -161,8 +185,11 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
         // Regenerators heal alies near them
         if (nextHp < e.maxHp) {
           const isNearHealer = activeRegenerators.some((healer) => {
-            const rdx = e.position.x - healer.position.x;
-            const rdy = e.position.y - healer.position.y;
+            const healerPosX = healer.position?.x ?? 0;
+            const healerPosY = healer.position?.y ?? 0;
+
+            const rdx = enemyPosX - healerPosX;
+            const rdy = enemyPosY - healerPosY;
             const distance = Math.sqrt(rdx * rdx + rdy * rdy);
 
             return distance <= healRadius;
@@ -175,31 +202,32 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
         // Check if enemy is stunned for 5 seconds
         const isStunned = e.stunnedAt && now < e.stunnedAt;
 
+        const normalEnemiesStopY = 20;
+        const utilityEnemiesStopY = 10;
+
+        // Stop enemies at this Y
+        const stopY =
+          e.type === "OVERLORD" || e.type === "REGENERATOR"
+            ? utilityEnemiesStopY
+            : normalEnemiesStopY;
+
         // Moves enemies until they hit the base
-        if (!isStunned && currentY < 64) {
-          currentY = Math.min(64, currentY + e.speed * timeStepMultiplier);
+        if (!isStunned && currentY < stopY) {
+          currentY = Math.min(stopY, currentY + e.speed * timeStepMultiplier);
         }
 
         return {
           ...e,
           hp: nextHp,
-          position: { ...e.position, y: currentY },
+          position: { x: enemyPosX, y: currentY },
+          lastSpawn,
           stunnedAt: isStunned ? e.stunnedAt : undefined,
         };
       });
 
-      const filteredEnemies = [
-        ...updatedEnemies,
-        ...spawnedFromOverlord,
-      ].filter((e) => {
-        const isStunned = e.stunnedAt && now < e.stunnedAt;
-        if (e.position.y >= 64 && !isStunned) {
-          wallDamagePayout += e.damage * 0.01 * timeStepMultiplier;
-        }
-        return true;
-      });
+      const allEnemies = [...updatedEnemies, ...spawnedFromOverlord];
 
-      let rawHpCalculated = state.hp + healingPayout - wallDamagePayout;
+      let rawHpCalculated = state.hp + healingPayout - tankDamagePayout;
 
       // Emergency repair (Gain +50hp if below 25% of max hp)
       let usedEmergencyRepair = state.isEmergencyRepairSpent;
@@ -222,14 +250,18 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
         };
 
       return {
-        enemies: filteredEnemies,
+        enemies: allEnemies,
         hp: finalHp,
         isEmergencyRepairSpent: usedEmergencyRepair,
       };
     });
 
-    const liveEnemies = enemies.filter((e) => e.hp > 0).length;
-    const isWaveOver = waveTimeLeft === 0 && liveEnemies === 0;
+    const updatedState = get();
+
+    const liveEnemies = updatedState.enemies.filter((e) => e.hp > 0).length;
+
+    const isWaveOver = updatedState.waveTimeLeft === 0 && liveEnemies === 0;
+
     const hasMoreWaves = wave < levelData.waves.length - 1;
 
     if (isWaveOver) {
@@ -241,15 +273,7 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
           enemies: [],
         });
       } else {
-        const [chapter, level] = currentLevelId.split("-");
-        const nextLevelId = `${chapter}-${Number(level) + 1}`;
-
-        const goToNextChapter =
-          !!LEVELS_MANIFEST[`${Number(chapter) + 1}-1`] &&
-          !LEVELS_MANIFEST[nextLevelId];
-
-        const hasMoreLevels = !!LEVELS_MANIFEST[nextLevelId] || goToNextChapter;
-
+        if (currentView === "LEVEL_REWARDS") return;
         markLevelCompleted(currentLevelId);
 
         set((state) => ({
@@ -257,18 +281,7 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
           alloy: (state.alloy || 0) + (levelData.rewards.alloy || 0),
           core: (state.core || 0) + (levelData.rewards.core || 0),
 
-          currentView: !hasMoreLevels ? "MAIN" : undefined,
-          currentLevelId: hasMoreLevels
-            ? goToNextChapter
-              ? `${Number(chapter) + 1}-1`
-              : nextLevelId
-            : state.currentLevelId,
-          wave: 0,
-          waveTimeLeft: 30000,
-          isEmergencyRepairSpent: false,
-          hp: state.maxHp,
-
-          // TODO : add mission rewards
+          currentView: "LEVEL_REWARDS",
         }));
       }
     }

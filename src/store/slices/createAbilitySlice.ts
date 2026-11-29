@@ -1,15 +1,7 @@
 import type { StateCreator } from "zustand";
-import type { AbilityType } from "../../types/game";
+import type { AbilitySlice, AbilityType } from "../../types/game";
 import { REGISTRY } from "../../data/registry";
 import type { GameState } from "../useGameStore";
-
-export interface AbilitySlice {
-  abilityActive: AbilityType[] | [];
-  cooldowns: Record<AbilityType, number>;
-
-  triggerAbility: (type: AbilityType) => void;
-  tickCooldowns: (dt: number) => void;
-}
 
 export const createAbilitySlice: StateCreator<
   GameState,

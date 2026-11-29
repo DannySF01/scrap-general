@@ -1,33 +1,14 @@
 import type { StateCreator } from "zustand";
 import type { GameState } from "../useGameStore";
-import type { AbilityType, GameStatus } from "../../types/game";
+import type { AbilityType, SystemSlice } from "../../types/game";
 import { resolveStat } from "../../utils/stats";
 
-export type MenuView = "MAIN" | "MISSION_SELECT" | "TECH_TREE" | "MECH_BAY";
-
-export interface SystemSlice {
-  status: GameStatus;
-  scrap: number;
-  alloy: number;
-  core: number;
-  luck: number;
-  wave: number;
-  hp: number;
-  baseHp: number;
-  maxHp: number;
-  currentView: MenuView;
-  currentLevelId: string;
-  lastRegenTime: number;
-  isEmergencyRepairSpent: boolean;
-
-  setView: (view: MenuView) => void;
-  startGame: () => void;
-  togglePause: () => void;
-  restartGame: () => void;
-  resetGame: () => void;
-  quitGame: () => void;
-  syncStats: () => void;
-}
+export type MenuView =
+  | "MAIN"
+  | "MISSION_SELECT"
+  | "LEVEL_REWARDS"
+  | "TECH_TREE"
+  | "MECH_BAY";
 
 export const createSystemSlice: StateCreator<GameState, [], [], SystemSlice> = (
   set,
@@ -43,6 +24,9 @@ export const createSystemSlice: StateCreator<GameState, [], [], SystemSlice> = (
   hp: 100,
   baseHp: 100,
   maxHp: 100,
+  shield: 25,
+  baseShield: 25,
+  maxShield: 25,
   currentLevelId: "1-1",
   lastRegenTime: Date.now(),
   isEmergencyRepairSpent: false,
@@ -67,6 +51,7 @@ export const createSystemSlice: StateCreator<GameState, [], [], SystemSlice> = (
       waveTimeLeft: 30000,
       turrets: [],
       enemies: [],
+      enemyProjectiles: [],
       cooldowns: {} as Record<AbilityType, number>,
       isEmergencyRepairSpent: false,
     });
@@ -79,6 +64,7 @@ export const createSystemSlice: StateCreator<GameState, [], [], SystemSlice> = (
       currentView: "MAIN",
       turrets: [],
       enemies: [],
+      enemyProjectiles: [],
       wave: 0,
       waveTimeLeft: 30000,
       cooldowns: {} as Record<AbilityType, number>,
@@ -102,18 +88,25 @@ export const createSystemSlice: StateCreator<GameState, [], [], SystemSlice> = (
       hp: 100,
       baseHp: 100,
       maxHp: 100,
+      shield: 25,
+      baseShield: 25,
+      maxShield: 25,
       upgrades: {},
       unlocks: {},
     }),
 
   syncStats: () => {
-    const { upgrades, baseHp } = get();
+    const { upgrades, baseHp, baseShield } = get();
 
-    const calculatedMax = resolveStat("maxHp", baseHp, upgrades);
+    const calculatedHp = resolveStat("maxHp", baseHp, upgrades);
+
+    const calculatedShield = resolveStat("maxShield", baseShield, upgrades);
 
     set({
-      maxHp: calculatedMax,
-      hp: calculatedMax,
+      maxHp: calculatedHp,
+      hp: calculatedHp,
+      shield: calculatedShield,
+      maxShield: calculatedShield,
     });
   },
 });

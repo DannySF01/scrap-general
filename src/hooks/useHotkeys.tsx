@@ -8,6 +8,7 @@ export const useHotkeys = () => {
 
       // Return if game is not playing
       if (state.status !== "PLAYING") return;
+      e.preventDefault();
 
       if (e.altKey) {
         e.preventDefault(); // Prevent browser behavior for alt key
@@ -48,7 +49,39 @@ export const useHotkeys = () => {
       // =========================================================================
     };
 
+    const handleMouseDown = (e: MouseEvent) => {
+      if (e.button !== 2) return;
+
+      const state = useGameStore.getState();
+
+      if (state.status !== "PLAYING") return;
+
+      // Don't activate when interacting with UI.
+      if (
+        (e.target as HTMLElement).closest("button, input, textarea, select")
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      state.activateShield();
+    };
+
+    const handleContextMenu = (e: MouseEvent) => {
+      const state = useGameStore.getState();
+
+      if (state.status === "PLAYING") {
+        e.preventDefault();
+      }
+    };
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("mousedown", handleMouseDown);
+    window.addEventListener("contextmenu", handleContextMenu);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("mousedown", handleMouseDown);
+      window.removeEventListener("contextmenu", handleContextMenu);
+    };
   }, []);
 };

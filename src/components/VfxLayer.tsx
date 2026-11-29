@@ -13,19 +13,20 @@ export function VfxLayer({
   onComplete: () => void;
 }) {
   if (vfx.type === "EXPLOSION") {
-    const size = (vfx.radius || 10) * 2;
+    const size = (vfx.radius || 10) * 25;
+
     return (
       <motion.div
         initial={{ opacity: 0.8, scale: 0, x: "-50%", y: "-50%" }}
         animate={{ opacity: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
         onAnimationComplete={onComplete}
-        className="absolute rounded-full border-2 border-orange-400 bg-orange-500/30 shadow-[0_0_20px_rgba(251,146,60,0.6)]"
+        className="absolute rounded-full border-2 border-orange-400 bg-orange-500/30 shadow-[0_0_20px_rgba(251,146,60,0.6)] pointer-events-none"
         style={{
           left: `${vfx.pos.x}%`,
           top: `${vfx.pos.y}%`,
-          width: `${size}%`,
-          height: `${size}%`,
+          width: `${size}px`,
+          height: `${size}px`,
         }}
       />
     );

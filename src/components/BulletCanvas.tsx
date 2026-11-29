@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from "react";
 import { useGameStore } from "../store/useGameStore";
+import { GAME_HEIGHT } from "../constants/game";
 
 export const BulletCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -11,39 +12,34 @@ export const BulletCanvas: React.FC = () => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Resize canvas to window size
-    const resizeCanvas = () => {
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-    };
+    const arena = canvas.parentElement;
+    if (!arena) return;
 
-    resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
+    const arenaWidth = arena.clientWidth;
+
+    canvas.width = arenaWidth;
+    canvas.height = GAME_HEIGHT;
 
     let animationFrameId: number;
 
-    // Canvas render loop
     const renderLoop = () => {
-      // Clear last frame
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, arenaWidth, GAME_HEIGHT);
 
       const { bullets, selectedTurretType } = useGameStore.getState();
 
       bullets.forEach((bullet) => {
-        const pixelX = (bullet.x / 100) * canvas.width;
-        const pixelY = (bullet.y / 100) * canvas.height;
+        const pixelX = (bullet.x / 100) * arenaWidth;
+        const pixelY = (bullet.y / 100) * GAME_HEIGHT;
 
         ctx.save();
 
-        // Bullet rotation
         const angle = bullet.dirX
           ? Math.atan2(bullet.dirY, bullet.dirX) + Math.PI / 2
           : 0;
+
         ctx.translate(pixelX, pixelY);
         ctx.rotate(angle);
 
-        // Bullet Styling (Standard Bullet)
         ctx.shadowColor = "rgba(0, 0, 0, 0.4)";
         ctx.shadowBlur = 3;
         ctx.shadowOffsetY = 2;
@@ -65,7 +61,6 @@ export const BulletCanvas: React.FC = () => {
           colorEnd = "#b45309";
         }
 
-        // Bullet muzzle flash
         if (bullet.y >= 77) {
           ctx.save();
 
@@ -75,47 +70,50 @@ export const BulletCanvas: React.FC = () => {
           ctx.filter = "blur(3px)";
           ctx.fill();
 
-          // Bullet sparks
           ctx.strokeStyle = "#fed7aa";
           ctx.lineWidth = 1.5;
+
           for (let i = 0; i < 3; i++) {
             ctx.beginPath();
             ctx.moveTo(0, bulletHeight / 2);
-            // Spits sparks slightly forward and out
             ctx.lineTo((i - 1) * 8, -bulletHeight);
             ctx.stroke();
           }
+
           ctx.restore();
         }
 
-        // Bullet gradient for metalic look
         const gradient = ctx.createLinearGradient(
-          pixelX - bulletWidth / 2,
-          pixelY,
-          pixelX + bulletWidth / 2,
-          pixelY,
+          -bulletWidth / 2,
+          0,
+          bulletWidth / 2,
+          0,
         );
+
         gradient.addColorStop(0, colorEnd);
         gradient.addColorStop(0.3, colorStart);
         gradient.addColorStop(1, colorEnd);
+
         ctx.fillStyle = gradient;
 
-        // Draw bullet
         ctx.beginPath();
         ctx.moveTo(-bulletWidth / 2, bulletHeight / 2);
         ctx.lineTo(-bulletWidth / 2, -bulletHeight / 4);
+
         ctx.quadraticCurveTo(
           -bulletWidth / 2,
           -bulletHeight / 2,
           0,
           -bulletHeight / 2,
         );
+
         ctx.quadraticCurveTo(
           bulletWidth / 2,
           -bulletHeight / 4,
           bulletWidth / 2,
           -bulletHeight / 4,
         );
+
         ctx.lineTo(bulletWidth / 2, bulletHeight / 2);
         ctx.closePath();
         ctx.fill();
@@ -128,10 +126,7 @@ export const BulletCanvas: React.FC = () => {
 
     animationFrameId = requestAnimationFrame(renderLoop);
 
-    return () => {
-      window.removeEventListener("resize", resizeCanvas);
-      cancelAnimationFrame(animationFrameId);
-    };
+    return () => cancelAnimationFrame(animationFrameId);
   }, []);
 
   return (
