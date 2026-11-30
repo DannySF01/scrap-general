@@ -5,8 +5,16 @@ import { ResourceCounter } from "./ResourceCounter";
 import { Pause } from "lucide-react";
 
 export default function UpperTerminal() {
-  const { currentLevelId, wave, scrap, togglePause, enemies, lastSpawnTime } =
-    useGameStore();
+  const {
+    currentLevelId,
+    wave,
+    scrap,
+    alloy,
+    core,
+    togglePause,
+    enemies,
+    lastSpawnTime,
+  } = useGameStore();
 
   const aliveEnemies = enemies.filter((enemy) => enemy.hp > 0);
 
@@ -38,32 +46,31 @@ export default function UpperTerminal() {
   return (
     <div className="absolute top-0 inset-x-0 p-3 sm:p-4 flex justify-between items-start z-40 pointer-events-none font-mono select-none">
       {/* LEFT: SECTOR, WAVE AND SCRAP */}
-      <div className="pointer-events-auto flex flex-col items-start gap-2">
+      <div className="pointer-events-auto flex flex-col items-start">
         {/* Sector and wave information */}
-        <div className="flex flex-col gap-1 px-3 py-2 bg-stone-950/40 border border-stone-800/50 rounded-md backdrop-blur-sm shadow-md">
-          <span className="text-[9px] font-medium tracking-[0.2em] text-stone-400 uppercase">
+        <div className="flex flex-col px-3 gap-1 py-2 bg-stone-950/40 border border-stone-800/50 rounded-md backdrop-blur-sm shadow-md">
+          <span className="text-xs font-medium tracking-[0.2em] text-stone-400 uppercase">
             Sector {currentLevelId}
           </span>
 
-          <div className="flex items-center gap-3">
-            <span className="text-lg font-bold tracking-wider text-orange-500">
-              WAVE {wave + 1}
-            </span>
-          </div>
-        </div>
+          <span className="text-xl font-bold tracking-wider leading-none text-orange-500">
+            WAVE {wave + 1}
+          </span>
 
-        {/* Scrap counter */}
-        <div className="flex items-center gap-2 bg-stone-950/30 border border-stone-900/40 px-3 py-2 rounded-md backdrop-blur-xs shadow-md">
-          <div className="flex flex-col text-left">
-            <span className="text-[7px] font-bold text-stone-400 uppercase tracking-widest leading-none mb-1">
-              SCRAP
-            </span>
+          <hr className="my-1 border-stone-800" />
 
+          <div className="flex flex-col gap-1">
             <ResourceCounter
               label="Scrap"
               value={scrap}
-              color="text-orange-400 font-bold"
+              style="text-orange-400"
             />
+            <ResourceCounter
+              label="Alloy"
+              value={alloy}
+              style="text-purple-400"
+            />
+            <ResourceCounter label="Core" value={core} style="text-red-400" />
           </div>
         </div>
       </div>
@@ -87,9 +94,9 @@ export default function UpperTerminal() {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={togglePause}
-          className="p-2 border rounded-md flex items-center justify-center transition-all duration-200 cursor-pointer h-8 w-8 bg-stone-950/40 border-stone-800/60 text-stone-400 hover:text-white hover:border-stone-600"
+          className="p-2 border rounded-md flex items-center justify-center transition-all duration-200 cursor-pointer h-10 w-10 bg-stone-950/40 border-stone-800/60 text-stone-400 hover:text-white hover:border-stone-600"
         >
-          <Pause size={11} fill="currentColor" />
+          <Pause size={16} fill="currentColor" />
         </motion.button>
       </div>
     </div>
@@ -109,15 +116,15 @@ function Countdown() {
     <>
       {waveTimeLeft > 0 ? (
         <>
-          <span className="text-[7px] font-bold text-orange-500/60 tracking-widest uppercase leading-none mb-1">
+          <span className="text-md font-bold text-orange-500/60 tracking-wide uppercase leading-none">
             TIME REMAINING
           </span>
 
-          <div className="flex items-center justify-end gap-1.5 leading-none">
+          <div className="flex items-center justify-end leading-none">
             <span
-              className={`text-base font-bold tracking-wide font-mono transition-colors ${
+              className={`text-2xl font-bold tracking-wide font-mono transition-colors ${
                 isCritical
-                  ? "text-red-500 animate-pulse"
+                  ? "text-red-500"
                   : isWarning
                     ? "text-orange-400"
                     : "text-slate-300"
@@ -128,17 +135,15 @@ function Countdown() {
           </div>
         </>
       ) : (
-        <>
-          <span className="text-[7px] font-bold text-amber-500/50 tracking-widest uppercase leading-none mb-1">
-            OBJECTIVE UPDATE
+        // Display kill remaining enemies when time is up
+        <div className="flex flex-col gap-1">
+          <span className="text-md font-bold text-orange-500/60 tracking-wide uppercase leading-none">
+            Objective Update
           </span>
-
-          <div className="flex items-baseline gap-2 leading-none">
-            <span className="text-xs font-bold text-amber-500 tracking-tight animate-pulse">
-              Eliminate all enemies
-            </span>
-          </div>
-        </>
+          <span className="text-md font-bold text-slate-300 tracking-wide uppercase leading-none">
+            KILL REMAINING ENEMIES
+          </span>
+        </div>
       )}
     </>
   );

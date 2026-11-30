@@ -9,10 +9,10 @@ interface ActionSlotProps {
 }
 
 export default function ActionSlot({ abilityId, hotkey }: ActionSlotProps) {
-  const { scrap, cooldowns, triggerAbility, abilityActive } = useGameStore();
+  const { cooldowns, triggerAbility, abilityActive } = useGameStore();
 
   const cardStyle = `
-    relative w-full aspect-[0.9/1] min-w-0
+    relative w-full aspect-square min-w-0
     rounded-sm border
     flex flex-col items-center justify-center
     overflow-hidden font-mono select-none
@@ -59,7 +59,6 @@ export default function ActionSlot({ abilityId, hotkey }: ActionSlotProps) {
   const Icon = config.icon;
 
   const remainingTime = cooldowns[abilityId] || 0;
-  const isAffordable = scrap >= config.cost;
   const isActive = abilityActive.find((a) => a === abilityId);
 
   const cooldownPercent = Math.min(
@@ -68,7 +67,7 @@ export default function ActionSlot({ abilityId, hotkey }: ActionSlotProps) {
   );
 
   const isOnCooldown = remainingTime > 0;
-  const isLocked = isOnCooldown || !isAffordable;
+  const isLocked = isOnCooldown;
 
   let statusStyle = `
     border-stone-800/70
@@ -88,16 +87,6 @@ export default function ActionSlot({ abilityId, hotkey }: ActionSlotProps) {
       bg-orange-500/10
       text-orange-400
       shadow-[inset_0_0_1.5rem_rgba(249,115,22,0.08)]
-      group
-    `;
-  } else if (!isAffordable) {
-    statusStyle = `
-      border-stone-900/60
-      bg-stone-950/30
-      text-stone-600
-      cursor-not-allowed
-      opacity-60
-      grayscale
       group
     `;
   } else if (isOnCooldown) {
@@ -159,7 +148,7 @@ export default function ActionSlot({ abilityId, hotkey }: ActionSlotProps) {
       <div
         className={`
           relative z-10
-          w-[28%] aspect-square
+          w-1/4 aspect-square
           flex items-center justify-center
           transition-colors
           ${
@@ -178,7 +167,7 @@ export default function ActionSlot({ abilityId, hotkey }: ActionSlotProps) {
       <span
         className={`
           relative z-10
-          max-w-[90%] truncate
+          truncate
           text-sm
           font-bold uppercase tracking-tight
           ${isActive ? "text-orange-300" : "text-stone-400"}
@@ -197,9 +186,7 @@ export default function ActionSlot({ abilityId, hotkey }: ActionSlotProps) {
           ${
             isActive
               ? "text-orange-500/80"
-              : !isAffordable
-                ? "text-rose-500/80 font-bold"
-                : "text-stone-600 font-medium group-hover:text-stone-400"
+              : "text-stone-600 font-medium group-hover:text-stone-400"
           }
         `}
       >

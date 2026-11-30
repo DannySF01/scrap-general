@@ -8,7 +8,8 @@ export type MenuView =
   | "MISSION_SELECT"
   | "LEVEL_REWARDS"
   | "TECH_TREE"
-  | "MECH_BAY";
+  | "MECH_BAY"
+  | "SETTINGS";
 
 export const createSystemSlice: StateCreator<GameState, [], [], SystemSlice> = (
   set,

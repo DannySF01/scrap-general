@@ -11,7 +11,7 @@ export function StatPanel() {
   const critMult = resolveStat("critChance", 0, upgrades) * 100;
 
   return (
-    <div className="flex gap-3">
+    <div className="flex justify-around gap-3">
       <PanelRow
         label="ATK"
         value={`x${dmgMult.toFixed(1)}`}
@@ -29,8 +29,8 @@ export function StatPanel() {
 
 function PanelRow({ label, value, color }: any) {
   return (
-    <div className="flex justify-between items-center gap-4">
-      <span className="text-[8px] font-black text-slate-600 uppercase tracking-tighter">
+    <div className="flex justify-between items-center gap-2">
+      <span className="text-[10px] font-black text-slate-600 uppercase tracking-tighter">
         {label}
       </span>
       <span className={`text-[10px] font-black tabular-nums ${color}`}>

@@ -37,10 +37,10 @@ export default function CommandCenter() {
   return (
     <div
       className="
-      fixed inset-x-15 bottom-2 z-50
+      absolute bottom-2 left-0 right-0 z-50
       flex justify-center
       pointer-events-none
-      px-10
+      px-4 sm:px-6
       select-none font-mono
     "
     >
@@ -52,7 +52,7 @@ export default function CommandCenter() {
         items-stretch
         gap-4
         w-2/3
-        p-4
+        p-2
         bg-[#090807]/95
         border border-stone-700/50
         rounded-md
@@ -88,7 +88,7 @@ export default function CommandCenter() {
           className="
           min-w-0
           flex flex-col justify-center
-          gap-2
+          gap-1.5
           px-4
           border-x border-stone-800/80
         "
@@ -156,7 +156,7 @@ export default function CommandCenter() {
             </AnimatePresence>
 
             {/* HEALTH BAR */}
-            <div className="flex justify-between items-center mb-0.5">
+            <div className="flex justify-between items-center mb-px">
               <span
                 className="
                 text-[10px]
@@ -190,7 +190,7 @@ export default function CommandCenter() {
             </div>
 
             {/* SHIELD BAR */}
-            <div className="flex justify-between items-center mt-1.5 mb-0.5">
+            <div className="flex justify-between items-center mt-1.5 mb-px">
               <span
                 className="
                  text-[10px]
@@ -226,7 +226,7 @@ export default function CommandCenter() {
 
           {/* COMBAT STATS */}
           <div
-            className="relative cursor-help border-t border-stone-800/70 pt-1"
+            className="relative cursor-help  "
             onMouseEnter={() => setHoveredMetric("STATS")}
             onMouseLeave={() => setHoveredMetric(null)}
           >

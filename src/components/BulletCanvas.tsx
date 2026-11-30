@@ -15,14 +15,31 @@ export const BulletCanvas: React.FC = () => {
     const arena = canvas.parentElement;
     if (!arena) return;
 
-    const arenaWidth = arena.clientWidth;
-
-    canvas.width = arenaWidth;
-    canvas.height = GAME_HEIGHT;
-
+    let arenaWidth = arena.clientWidth;
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     let animationFrameId: number;
 
+    // Resize the internal canvas while preserving logical coordinates.
+    const resizeCanvas = () => {
+      arenaWidth = arena.clientWidth;
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.max(1, Math.round(arenaWidth * pixelRatio));
+      canvas.height = Math.max(1, Math.round(GAME_HEIGHT * pixelRatio));
+
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      resizeCanvas();
+    });
+
+    resizeObserver.observe(arena);
+
+    resizeCanvas();
+
     const renderLoop = () => {
+      // Draw using logical arena coordinates.
       ctx.clearRect(0, 0, arenaWidth, GAME_HEIGHT);
 
       const { bullets, selectedTurretType } = useGameStore.getState();
@@ -61,11 +78,13 @@ export const BulletCanvas: React.FC = () => {
           colorEnd = "#b45309";
         }
 
+        // Muzzle / projectile trail effect.
         if (bullet.y >= 77) {
           ctx.save();
 
           ctx.beginPath();
           ctx.arc(0, bulletHeight / 2, bulletWidth * 2.5, 0, Math.PI * 2);
+
           ctx.fillStyle = "#f59e0b";
           ctx.filter = "blur(3px)";
           ctx.fill();
@@ -83,6 +102,7 @@ export const BulletCanvas: React.FC = () => {
           ctx.restore();
         }
 
+        // Bullet gradient.
         const gradient = ctx.createLinearGradient(
           -bulletWidth / 2,
           0,
@@ -96,6 +116,7 @@ export const BulletCanvas: React.FC = () => {
 
         ctx.fillStyle = gradient;
 
+        // Bullet body.
         ctx.beginPath();
         ctx.moveTo(-bulletWidth / 2, bulletHeight / 2);
         ctx.lineTo(-bulletWidth / 2, -bulletHeight / 4);
@@ -126,7 +147,10 @@ export const BulletCanvas: React.FC = () => {
 
     animationFrameId = requestAnimationFrame(renderLoop);
 
-    return () => cancelAnimationFrame(animationFrameId);
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      resizeObserver.disconnect();
+    };
   }, []);
 
   return (

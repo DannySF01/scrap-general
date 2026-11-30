@@ -206,7 +206,6 @@ export const REGISTRY: {
     EMP: {
       id: "EMP",
       type: "EMP",
-      cost: 150,
       cooldown: 15000,
       duration: 3000,
       color: "cyan",
@@ -215,7 +214,6 @@ export const REGISTRY: {
     REPAIR: {
       id: "REPAIR",
       type: "REPAIR",
-      cost: 300,
       cooldown: 30000,
       duration: 0,
       color: "cyan",
@@ -224,7 +222,6 @@ export const REGISTRY: {
     OVERCLOCK: {
       id: "OVERCLOCK",
       type: "OVERCLOCK",
-      cost: 500,
       cooldown: 60000,
       duration: 5000,
       color: "cyan",
@@ -233,7 +230,6 @@ export const REGISTRY: {
     NAPALM: {
       id: "NAPALM",
       type: "NAPALM",
-      cost: 1000,
       cooldown: 100000,
       duration: 10000,
       color: "cyan",

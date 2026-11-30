@@ -35,7 +35,6 @@ export interface Blueprint {
 export interface Ability {
   id: string;
   type: AbilityType;
-  cost: number;
   cooldown: number;
   duration: number;
   color: string;

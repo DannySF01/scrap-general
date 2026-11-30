@@ -4,7 +4,6 @@ import { useGameLoop } from "./hooks/useGameLoop";
 import { GameOverlay } from "./components/GameOverlay";
 import { useEffect, useState } from "react";
 import { MainMenu } from "./components/MainMenu";
-import { SettingsModal } from "./components/SettingsModal";
 import { audioMixer } from "./utils/audio";
 import { AnimatePresence, motion } from "framer-motion";
 import LevelRewardsModal from "./components/LevelRewardsModal";
@@ -99,7 +98,6 @@ export default function App() {
               rewards={levelData.rewards}
               onContinue={selectNextLevel}
             />
-            {status !== "PLAYING" && <SettingsModal />}
           </motion.main>
         )}
       </AnimatePresence>

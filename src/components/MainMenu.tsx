@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useGameStore } from "../store/useGameStore";
-import { GitFork, Hammer, Map, Play, RotateCcw } from "lucide-react";
+import { GitFork, Hammer, Map, Play, RotateCcw, Settings } from "lucide-react";
 import { TechTree } from "./TechTree";
 import MechBay from "./MechBay";
 import { MissionSelect } from "./MissionSelect";
 import { audioMixer } from "../utils/audio";
+import { SettingsModal } from "./SettingsModal";
 
 export function MainMenu() {
   const { status, startGame, resetGame, currentLevelId, currentView, setView } =
@@ -16,11 +17,6 @@ export function MainMenu() {
 
   return (
     <div className="absolute inset-0 z-100 bg-stone-950 overflow-hidden font-mono select-none flex items-center justify-center">
-      <div
-        className="absolute inset-0 pointer-events-none bg-radial from-orange-500/3 via-transparent to-transparent opacity-60 z-0 animate-pulse"
-        style={{ animationDuration: "8s" }}
-      />
-
       <AnimatePresence mode="wait">
         {currentView === "MAIN" && (
           <motion.div
@@ -85,6 +81,16 @@ export function MainMenu() {
                 sub="TURRET UPGRADES & EXPANSIONS"
               />
 
+              <MenuButton
+                onClick={() => {
+                  audioMixer.playSFX("CLICK");
+                  setView("SETTINGS");
+                }}
+                icon={<Settings size={14} />}
+                label="SETTINGS"
+                sub="GAME SETTINGS & OPTIONS"
+              />
+
               <div className="mt-4 pt-4 border-t border-stone-900/40">
                 <MenuButton
                   onClick={() => {
@@ -140,6 +146,17 @@ export function MainMenu() {
             <MechBay />
           </motion.div>
         )}
+        {currentView === "SETTINGS" && (
+          <motion.div
+            key="settings"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full h-full relative z-20"
+          >
+            <SettingsModal />
+          </motion.div>
+        )}
       </AnimatePresence>
     </div>
   );
@@ -193,12 +210,12 @@ function MenuButton({
 
       <div className="flex flex-col select-none relative z-10">
         <p
-          className={`text-[11px] font-bold tracking-[0.16em] uppercase leading-tight ${primary ? "font-black" : ""}`}
+          className={`text-xs font-bold tracking-[0.16em] uppercase leading-tight ${primary ? "font-black" : ""}`}
         >
           {label}
         </p>
         <p
-          className={`text-[7.5px] tracking-widest font-mono uppercase mt-1
+          className={`text-[10px] tracking-widest font-mono uppercase mt-1
           ${primary ? "text-orange-600/60" : danger ? "text-stone-600" : "text-stone-500"}
         `}
         >

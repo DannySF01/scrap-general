@@ -24,10 +24,32 @@ export function Arena() {
   const [virtualWidth, setVirtualWidth] = useState(GAME_WIDTH);
   const [scale, setScale] = useState(1);
 
+  const [gameScale, setGameScale] = useState(() => {
+    const saved = Number(localStorage.getItem("game-scale"));
+
+    return saved >= 75 && saved <= 100 ? saved / 100 : 1;
+  });
+
   useHotkeys();
 
   const mousePos = useRef({ x: GAME_WIDTH / 2, y: 720 });
   const currentPos = useRef({ x: GAME_WIDTH / 2, y: 720 });
+
+  useEffect(() => {
+    const handleGameScaleChange = (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        gameScale: number;
+      }>;
+
+      setGameScale(Math.max(0.75, Math.min(1, customEvent.detail.gameScale)));
+    };
+
+    window.addEventListener("game-scale-change", handleGameScaleChange);
+
+    return () => {
+      window.removeEventListener("game-scale-change", handleGameScaleChange);
+    };
+  }, []);
 
   // Adapt virtual width to the available screen ratio.
   useEffect(() => {
@@ -37,17 +59,18 @@ export function Arena() {
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
 
-      const nextScale = height / GAME_HEIGHT;
-      const nextVirtualWidth = width / nextScale;
+      const fitScale = Math.min(width / GAME_WIDTH, height / GAME_HEIGHT);
 
-      setScale(nextScale);
-      setVirtualWidth(Math.max(GAME_WIDTH, nextVirtualWidth));
+      const nextVirtualWidth = Math.max(GAME_WIDTH, width / fitScale);
+
+      setScale(fitScale * gameScale);
+      setVirtualWidth(nextVirtualWidth);
     });
 
     observer.observe(container);
 
     return () => observer.disconnect();
-  }, []);
+  }, [gameScale]);
 
   useEffect(() => {
     const arena = arenaRef.current;

@@ -110,7 +110,7 @@ export function TurretHotbar() {
                     transition={{ duration: 0.1, ease: "easeOut" }}
                     className="
                       absolute bottom-full left-1/2
-                      -translate-x-1/2 mb-[1vh]
+                      -translate-x-1/2 mb-2
                       bg-stone-950 border border-stone-800
                       p-2
                       rounded-sm shadow-xl
@@ -119,12 +119,12 @@ export function TurretHotbar() {
                       z-50 pointer-events-none backdrop-blur-xs
                     "
                   >
-                    <div className="flex items-center justify-between w-full gap-4 border-b border-stone-800 pb-2">
+                    <div className="flex items-center justify-between w-full gap-4 border-b border-stone-800 pb-1">
                       <span className="text-[10px] font-bold uppercase text-stone-200 tracking-widest">
                         {config.type}
                       </span>
 
-                      <span className="text-[8px] font-bold bg-stone-900/60 px-1 py-0.5 border border-stone-800/40 text-orange-500/80 rounded-2xs">
+                      <span className="text-[8px] font-bold text-orange-500/80 rounded-2xs">
                         LVL {level}
                       </span>
                     </div>
@@ -150,7 +150,7 @@ export function TurretHotbar() {
               <button
                 onClick={() => selectTurret(key as Turret["type"])}
                 className={`
-                  relative w-full aspect-[0.9/1]
+                  relative w-full aspect-square
                   rounded-sm border
                   transition-all duration-200
                   flex flex-col justify-center items-center
@@ -191,7 +191,8 @@ export function TurretHotbar() {
                 {/* Turret Icon */}
                 <div
                   className="
-                  w-2/3 h-2/3
+                  w-2/3 
+                  aspect-square
                   flex items-center justify-center
                   shrink-0 relative
                   filter brightness-[0.9] contrast-[1.2]
@@ -209,8 +210,8 @@ export function TurretHotbar() {
                 <span
                   className={`
                   absolute bottom-2
-                  max-w-[90%] truncate
-                  text-sm
+                  truncate
+                  text-xs
                   font-semibold
                   uppercase
                   tracking-tight

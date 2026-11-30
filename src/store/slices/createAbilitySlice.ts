@@ -13,17 +13,15 @@ export const createAbilitySlice: StateCreator<
   cooldowns: {} as Record<AbilityType, number>,
 
   triggerAbility: (type) => {
-    const { scrap, cooldowns } = get();
+    const { cooldowns } = get();
     const config = REGISTRY.ABILITIES[type];
     if (!config) return;
 
     const now = Date.now();
 
-    if (scrap < config.cost || (cooldowns[type] && now < now + cooldowns[type]))
-      return;
+    if (cooldowns[type] && now < now + cooldowns[type]) return;
 
     set((state) => ({
-      scrap: state.scrap - config.cost,
       cooldowns: { ...state.cooldowns, [type]: config.cooldown },
       abilityActive: [...state.abilityActive, type],
     }));
