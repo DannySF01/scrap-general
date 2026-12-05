@@ -31,8 +31,6 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
   selectedTurretType: "SENTRY",
   enemyProjectiles: [],
   shieldActive: false,
-  shieldActiveUntil: 0,
-  shieldCooldownUntil: 0,
 
   dispatchVfx: (
     pos: Enemy["position"],
@@ -72,17 +70,16 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
   setFiring: (isFiring: boolean) => set({ isFiring }),
 
   activateShield: () => {
-    const now = Date.now();
-    const { shieldCooldownUntil } = get();
+    const { shield, status } = get();
 
-    if (now < shieldCooldownUntil) return;
+    if (status !== "PLAYING" || shield <= 0) return;
 
-    set({
-      shieldActiveUntil: now + 1500,
-      shieldCooldownUntil: now + 6000,
-    });
+    set({ shieldActive: true });
   },
 
+  deactivateShield: () => {
+    set({ shieldActive: false });
+  },
   processCombat: (dt: number) => {
     const {
       playerPos,
@@ -94,7 +91,6 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
       bullets,
       abilityActive,
       currentView,
-      shieldActive,
       dispatchVfx,
     } = get();
 
@@ -210,16 +206,25 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
     // SHIELD LOGIC
     // ==========================================
 
-    const finalDamage = shieldActive
-      ? 0
-      : enemyDamage + bossAttackResult.damage;
+    const incomingDamage = enemyDamage + bossAttackResult.damage;
+    const shieldIsActive = get().shieldActive;
+    const currentShield = get().shield;
+
+    const shieldAbsorbed = shieldIsActive
+      ? Math.min(currentShield, incomingDamage)
+      : 0;
+
+    const hpDamage = incomingDamage - shieldAbsorbed;
+    const remainingShield = Math.max(0, currentShield - shieldAbsorbed);
+
+    const shieldDepleted = shieldIsActive && remainingShield <= 0;
 
     // ==========================================
     // UPDATE STORE
     // ==========================================
 
     set((state) => {
-      const remainingHp = Math.max(0, state.hp - finalDamage);
+      const remainingHp = Math.max(0, state.hp - hpDamage);
 
       if (currentView === "LEVEL_REWARDS") {
         return {
@@ -248,6 +253,8 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
         enemyProjectiles: updatedEnemyProjectiles,
         scrap: state.scrap + totalScrapGained,
         hp: remainingHp,
+        shield: remainingShield,
+        shieldActive: shieldDepleted ? false : shieldIsActive,
       };
     });
   },

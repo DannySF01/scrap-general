@@ -200,8 +200,6 @@ export interface CombatSlice {
   selectedTurretType: Turret["type"];
   enemyProjectiles: EnemyProjectile[];
   shieldActive: boolean;
-  shieldActiveUntil: number;
-  shieldCooldownUntil: number;
   selectTurret: (type: Turret["type"]) => void;
   processCombat: (dt: number) => void;
   dispatchVfx: (
@@ -213,6 +211,7 @@ export interface CombatSlice {
   updateTurretType: (type: Turret["type"]) => void;
   setFiring: (isFiring: boolean) => void;
   activateShield: () => void;
+  deactivateShield: () => void;
 }
 
 export interface EnemySlice {

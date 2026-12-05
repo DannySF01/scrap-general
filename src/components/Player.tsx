@@ -1,9 +1,11 @@
 import { useGameStore } from "../store/useGameStore";
 import { TURRET_SKINS } from "./TurretSkins";
 import tankImg from "../assets/player/tank.png";
+import Shield from "./Shield";
 
 export default function Player() {
   const selectedTurret = useGameStore((state) => state.selectedTurretType);
+  const shieldActive = useGameStore((state) => state.shieldActive);
 
   const ActiveTurretSkin = TURRET_SKINS[selectedTurret];
 
@@ -23,6 +25,9 @@ export default function Player() {
           filter: "brightness(0.8) contrast(1.4) saturate(0.9)",
         }}
       />
+
+      {/* Front energy shield */}
+      {shieldActive && <Shield />}
 
       {/* Turret */}
       <div className="absolute top-[34%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 z-20 flex items-center justify-center">

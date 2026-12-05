@@ -87,22 +87,6 @@ export function Arena() {
       mousePos.current.y = Math.max(540, Math.min(765, y));
     };
 
-    const handleMouseDown = (e: MouseEvent) => {
-      if (e.button === 0) {
-        useGameStore.getState().setFiring(true);
-      }
-    };
-
-    const handleMouseUp = (e: MouseEvent) => {
-      if (e.button === 0) {
-        useGameStore.getState().setFiring(false);
-      }
-    };
-
-    const handleMouseLeave = () => {
-      useGameStore.getState().setFiring(false);
-    };
-
     let animationFrameId: number;
 
     const updateLoop = () => {
@@ -128,17 +112,11 @@ export function Arena() {
     };
 
     arena.addEventListener("mousemove", handleMouseMove);
-    arena.addEventListener("mousedown", handleMouseDown);
-    arena.addEventListener("mouseup", handleMouseUp);
-    arena.addEventListener("mouseleave", handleMouseLeave);
 
     animationFrameId = requestAnimationFrame(updateLoop);
 
     return () => {
       arena.removeEventListener("mousemove", handleMouseMove);
-      arena.removeEventListener("mousedown", handleMouseDown);
-      arena.removeEventListener("mouseup", handleMouseUp);
-      arena.removeEventListener("mouseleave", handleMouseLeave);
       cancelAnimationFrame(animationFrameId);
     };
   }, [updatePlayerPosition, virtualWidth]);

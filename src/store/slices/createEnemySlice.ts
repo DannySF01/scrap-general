@@ -44,6 +44,7 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
       waveTimeLeft: 30000,
       isEmergencyRepairSpent: false,
       hp: state.maxHp,
+      shield: state.maxShield,
     }));
   },
 

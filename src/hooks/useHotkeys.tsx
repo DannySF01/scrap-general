@@ -6,12 +6,11 @@ export const useHotkeys = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const state = useGameStore.getState();
 
-      // Return if game is not playing
       if (state.status !== "PLAYING") return;
-      e.preventDefault();
 
       if (e.altKey) {
-        e.preventDefault(); // Prevent browser behavior for alt key
+        e.preventDefault();
+
         switch (e.key) {
           case "1":
             state.triggerAbility("EMP");
@@ -26,10 +25,10 @@ export const useHotkeys = () => {
             state.triggerAbility("NAPALM");
             break;
         }
+
         return;
       }
 
-      // Weapon selection: [1-4]
       switch (e.key) {
         case "1":
           state.updateTurretType("SENTRY");
@@ -43,44 +42,68 @@ export const useHotkeys = () => {
         case "4":
           state.updateTurretType("ROCKET");
           break;
-        default:
-          break;
       }
-      // =========================================================================
     };
 
     const handleMouseDown = (e: MouseEvent) => {
-      if (e.button !== 2) return;
-
       const state = useGameStore.getState();
 
       if (state.status !== "PLAYING") return;
 
-      // Don't activate when interacting with UI.
-      if (
-        (e.target as HTMLElement).closest("button, input, textarea, select")
-      ) {
-        return;
+      // Left mouse: shoot
+      if (e.button === 0) {
+        if (state.shieldActive) return;
+
+        state.setFiring(true);
       }
 
-      e.preventDefault();
-      state.activateShield();
+      // Right mouse: activate shield
+      if (e.button === 2) {
+        e.preventDefault();
+
+        if (state.shield > 0) {
+          state.setFiring(false);
+          state.activateShield();
+        }
+      }
+    };
+
+    const handleMouseUp = (e: MouseEvent) => {
+      const state = useGameStore.getState();
+
+      if (e.button === 0) {
+        state.setFiring(false);
+      }
+
+      if (e.button === 2) {
+        state.deactivateShield();
+      }
+    };
+
+    const handleBlur = () => {
+      const state = useGameStore.getState();
+
+      state.setFiring(false);
+      state.deactivateShield();
     };
 
     const handleContextMenu = (e: MouseEvent) => {
-      const state = useGameStore.getState();
-
-      if (state.status === "PLAYING") {
+      if (useGameStore.getState().status === "PLAYING") {
         e.preventDefault();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("mousedown", handleMouseDown);
+    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("blur", handleBlur);
     window.addEventListener("contextmenu", handleContextMenu);
+
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("mousedown", handleMouseDown);
+      window.removeEventListener("mouseup", handleMouseUp);
+      window.removeEventListener("blur", handleBlur);
       window.removeEventListener("contextmenu", handleContextMenu);
     };
   }, []);
