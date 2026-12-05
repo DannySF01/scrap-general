@@ -101,6 +101,46 @@ export interface Enemy {
   meltedAt?: number;
   hasBulletBounced?: boolean;
   lastAttackAt?: number;
+  bossState?: BossState;
+  lastSiegeCannonAt?: number;
+  bossAttack?: BossAttackTelegraph;
+}
+
+export type BossAttackType =
+  | "ARTILLERY_STRIKE"
+  | "EXPLOSIVE_BURST"
+  | "SHOCKWAVE"
+  | "LASER_BEAM"
+  | "AIMED_BURST"
+  | "TELEPORT"
+  | "PROJECTILE_SPREAD"
+  | "SUMMON_MINIONS"
+  | "SHIELD_PULSE"
+  | "LOCK_ON_SHOT"
+  | "RAPID_BURST"
+  | "DASH_ATTACK"
+  | "SUMMON_ELITES";
+
+export type BossPhase = 1 | 2 | 3;
+
+export interface BossAttackState {
+  type: BossAttackType;
+  startedAt: number;
+  telegraphDuration: number;
+  isExecuting: boolean;
+}
+
+export interface BossState {
+  phase: BossPhase;
+  currentAttack: BossAttackState | null;
+  attackCooldowns: Partial<Record<BossAttackType, number>>;
+}
+
+export interface BossAttackTelegraph {
+  type: "SIEGE_CANNON";
+  targetX: number;
+  targetY: number;
+  impactAt: number;
 }
 
 export interface EnemyProjectile {

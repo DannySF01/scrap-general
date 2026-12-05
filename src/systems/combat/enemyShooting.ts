@@ -11,6 +11,8 @@ interface EnemyShootingResult {
   projectiles: EnemyProjectile[];
 }
 
+const BOSS_TYPES = ["CRUSHER_PRIME", "NEXUS_GHOST", "APOCALYPSE"] as const;
+
 export function updateEnemyShooting(
   enemies: Enemy[],
   playerPos: PlayerPosition,
@@ -24,6 +26,11 @@ export function updateEnemyShooting(
     const config = REGISTRY.ENEMIES[enemy.type];
 
     if (!config || enemy.hp <= 0) continue;
+
+    // Bosses use their dedicated attack controller
+    if ((BOSS_TYPES as readonly string[]).includes(enemy.type)) {
+      continue;
+    }
 
     // Enemies that don't use ranged attacks
     if (enemy.type === "REGENERATOR" || enemy.type === "OVERLORD") {
@@ -41,10 +48,8 @@ export function updateEnemyShooting(
     // Only attack after reaching the battlefield
     if (enemyY < 10) continue;
 
-    // Calculate direction towards player
     const dx = playerPos.x - enemyX;
     const dy = playerPos.y - enemyY;
-
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     if (distance === 0) continue;
@@ -54,41 +59,18 @@ export function updateEnemyShooting(
       continue;
     }
 
-    const dirX = dx / distance;
-    const dirY = dy / distance;
+    projectiles.push({
+      id: crypto.randomUUID(),
+      x: enemyX,
+      y: enemyY,
+      dirX: dx / distance,
+      dirY: dy / distance,
+      damage: config.damage,
+      speed: 1,
+      radius: config.projectileRadius,
+      sourceType: enemy.type,
+    });
 
-    // Crusher Prime changes attack pattern at 50% HP
-    const isCrusherPrime = enemy.type === "CRUSHER_PRIME";
-
-    const crusherPrimePhase2 = isCrusherPrime && enemy.hp <= config.maxHp / 2;
-
-    const burstCount = isCrusherPrime ? (crusherPrimePhase2 ? 5 : 3) : 1;
-
-    const spread = 1 / burstCount;
-
-    for (let shot = 0; shot < burstCount; shot++) {
-      const angle = (shot - (burstCount - 1) / 2) * spread;
-
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-
-      const rotatedX = dirX * cos - dirY * sin;
-      const rotatedY = dirX * sin + dirY * cos;
-
-      projectiles.push({
-        id: crypto.randomUUID(),
-        x: enemyX,
-        y: enemyY,
-        dirX: rotatedX,
-        dirY: rotatedY,
-        damage: config.damage,
-        speed: 1,
-        radius: config.projectileRadius,
-        sourceType: enemy.type,
-      });
-    }
-
-    // Update attack cooldown
     updatedEnemies[i] = {
       ...enemy,
       lastAttackAt: now,

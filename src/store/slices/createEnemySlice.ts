@@ -4,6 +4,7 @@ import { REGISTRY } from "../../data/registry";
 import type { GameState } from "../useGameStore";
 import { LEVELS_MANIFEST } from "../../data/levels";
 import { resolveStat } from "../../utils/stats";
+import { isBoss } from "../../systems/bosses/bossTypes";
 
 export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
   set,
@@ -49,11 +50,6 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
   spawnEnemies: () => {
     const { enemies, currentLevelId, wave } = get();
 
-    const isBossType = (type: string) =>
-      type.includes("CRUSHER_PRIME") ||
-      type.includes("NEXUS_GHOST") ||
-      type.includes("APOCALYPSE");
-
     // LEVEL DATA
     const levelData = LEVELS_MANIFEST[currentLevelId];
     if (!levelData) return;
@@ -62,9 +58,13 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
     if (!currentWaveConfig) return;
 
     const pool = currentWaveConfig.allowedTypes.filter((type) => {
-      if (isBossType(type)) {
+      if (isBoss(type)) {
         set({ waveTimeLeft: 0 });
-        const bossAlreadyOnField = enemies.some((e) => e.type === type);
+
+        const bossAlreadyOnField = enemies.some(
+          (enemy) => enemy.type === type && enemy.hp > 0,
+        );
+
         return !bossAlreadyOnField;
       }
 
@@ -101,9 +101,18 @@ export const createEnemySlice: StateCreator<GameState, [], [], EnemySlice> = (
       ...stats,
       id: crypto.randomUUID(),
       position: {
-        x: isBossType(selectedType) ? 50 : Math.random() * 80 + 10,
+        x: isBoss(selectedType) ? 50 : Math.random() * 80 + 10,
         y: -5,
       },
+      ...(isBoss(selectedType)
+        ? {
+            bossState: {
+              phase: 1,
+              currentAttack: null,
+              attackCooldowns: {},
+            },
+          }
+        : {}),
     };
 
     set({ enemies: [...enemies, newEnemy] });

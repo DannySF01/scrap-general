@@ -165,7 +165,7 @@ export const REGISTRY: {
       maxHp: 3000,
       damage: 50,
       fireRate: 3000,
-      projectileRadius: 10,
+      projectileRadius: 15,
       speed: 0.02,
       reward: 350,
       spawnChance: 1,

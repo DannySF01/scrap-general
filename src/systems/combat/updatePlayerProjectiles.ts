@@ -1,6 +1,7 @@
 import type { Bullet, Enemy, Turret } from "../../types/game";
 import type { GameState } from "../../store/useGameStore";
 import { resolveStat } from "../../utils/stats";
+import { isBoss } from "../bosses/bossTypes";
 
 interface UpdatePlayerProjectilesParams {
   bullets: Bullet[];
@@ -65,6 +66,10 @@ export function updatePlayerProjectiles({
 
     for (const enemy of currentEnemies) {
       if (enemy.hp <= 0) continue;
+
+      if (isBoss(enemy.type) && (enemy.position?.y ?? 0) < 10) {
+        continue;
+      }
 
       const enemyX = enemy.position?.x ?? 0;
       const enemyY = enemy.position?.y ?? 0;

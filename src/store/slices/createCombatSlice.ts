@@ -6,13 +6,18 @@ import type {
   Turret,
 } from "../../types/game";
 import type { GameState } from "../useGameStore";
+
 import { REGISTRY } from "../../data/registry";
 import { resolveStat } from "../../utils/stats";
+
 import { updateEnemyShooting } from "../../systems/combat/enemyShooting";
 import { updatePlayerShooting } from "../../systems/combat/playerShooting";
 import { updatePlayerProjectiles } from "../../systems/combat/updatePlayerProjectiles";
 import { updateEnemyProjectiles } from "../../systems/combat/updateEnemyProjectiles";
 import { resolveEnemyDeaths } from "../../systems/combat/resolveEnemyDeaths";
+
+import { updateCrusherPrime } from "../../systems/bosses/crusherPrime";
+import { isBoss } from "../../systems/bosses/bossTypes";
 
 export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
   set,
@@ -41,7 +46,7 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
       new CustomEvent("spawnVfx", {
         detail: {
           id: Math.random(),
-          type: type,
+          type,
           pos: { x: posX, y: posY },
           radius: turretTemplate?.splashRadius || 0,
         },
@@ -56,7 +61,6 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
   updateTurretType: (type: Turret["type"]) => {
     const { unlocks } = get();
 
-    // Check if turret is unlocked
     const blueprintKey = `${type}_BLUEPRINT`;
     const isTurretUnlocked = type === "SENTRY" || !!unlocks[blueprintKey];
 
@@ -93,16 +97,19 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
       shieldActive,
       dispatchVfx,
     } = get();
+
     const now = Date.now();
 
     let currentEnemies = [...enemies];
     let activeBullets = [...bullets];
 
-    // Get selected turret template
     const turretTemplate = REGISTRY.TURRETS[selectedTurretType];
+
     if (!turretTemplate) return;
 
+    // ==========================================
     // PLAYER SHOOTING
+    // ==========================================
 
     const shootingResult = updatePlayerShooting({
       playerPos,
@@ -120,23 +127,44 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
       set({ lastShotTime: shootingResult.lastShotTime });
     }
 
-    // ENEMY SHOOTING
+    // ==========================================
+    // NORMAL ENEMY SHOOTING
+    // ==========================================
 
-    const {
-      enemies: enemiesAfterShooting,
-      projectiles: spawnedEnemyProjectiles,
-    } = updateEnemyShooting(currentEnemies, playerPos, now);
+    const normalEnemies = currentEnemies.filter((enemy) => !isBoss(enemy.type));
 
-    currentEnemies = enemiesAfterShooting;
+    const bossEnemies = currentEnemies.filter((enemy) => isBoss(enemy.type));
 
+    const normalShooting = updateEnemyShooting(normalEnemies, playerPos, now);
+
+    // ==========================================
+    // BOSS ATTACKS
+    // ==========================================
+
+    const bossAttackResult = updateCrusherPrime(
+      bossEnemies,
+      playerPos,
+      now,
+      abilityActive,
+    );
+
+    currentEnemies = [...normalShooting.enemies, ...bossAttackResult.enemies];
+
+    // Combine normal and boss projectiles
     let activeEnemyProjectiles: EnemyProjectile[] = [
       ...get().enemyProjectiles,
-      ...spawnedEnemyProjectiles,
+      ...normalShooting.projectiles,
+      ...bossAttackResult.projectiles,
     ];
 
-    // *** PLAYER PROJECTILE LOGIC *** //
+    bossAttackResult.impactPositions.forEach((position) => {
+      dispatchVfx(position, "EXPLOSION");
+    });
 
-    // Player Bullet movement
+    // ==========================================
+    // PLAYER PROJECTILE LOGIC
+    // ==========================================
+
     const playerProjectileResult = updatePlayerProjectiles({
       bullets: activeBullets,
       enemies: currentEnemies,
@@ -149,9 +177,12 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
     });
 
     currentEnemies = playerProjectileResult.enemies;
+
     const updatedBullets = playerProjectileResult.bullets;
 
-    // *** ENEMY PROJECTILES LOGIC *** //
+    // ==========================================
+    // ENEMY PROJECTILE LOGIC
+    // ==========================================
 
     const enemyProjectileResult = updateEnemyProjectiles({
       projectiles: activeEnemyProjectiles,
@@ -162,7 +193,10 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
     const updatedEnemyProjectiles = enemyProjectileResult.projectiles;
     const enemyDamage = enemyProjectileResult.damage;
 
-    // *** ENEMY DEATH LOGIC *** //
+    // ==========================================
+    // ENEMY DEATH LOGIC
+    // ==========================================
+
     const deathResult = resolveEnemyDeaths({
       enemies: currentEnemies,
       now,
@@ -172,14 +206,22 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
     const survivingEnemies = deathResult.enemies;
     const totalScrapGained = deathResult.scrapGained;
 
-    // *** SHIELD LOGIC *** //
+    // ==========================================
+    // SHIELD LOGIC
+    // ==========================================
 
-    const finalDamage = shieldActive ? 0 : enemyDamage;
+    const finalDamage = shieldActive
+      ? 0
+      : enemyDamage + bossAttackResult.damage;
+
+    // ==========================================
+    // UPDATE STORE
+    // ==========================================
 
     set((state) => {
       const remainingHp = Math.max(0, state.hp - finalDamage);
 
-      if (currentView === "LEVEL_REWARDS")
+      if (currentView === "LEVEL_REWARDS") {
         return {
           enemies: [],
           bullets: [],
@@ -187,6 +229,18 @@ export const createCombatSlice: StateCreator<GameState, [], [], CombatSlice> = (
           scrap: state.scrap + totalScrapGained,
           hp: remainingHp,
         };
+      }
+
+      if (remainingHp <= 0) {
+        return {
+          enemies: survivingEnemies,
+          bullets: updatedBullets,
+          enemyProjectiles: updatedEnemyProjectiles,
+          scrap: state.scrap + totalScrapGained,
+          hp: 0,
+          status: "GAME_OVER",
+        };
+      }
 
       return {
         enemies: survivingEnemies,

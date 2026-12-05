@@ -12,6 +12,7 @@ import { useHotkeys } from "../hooks/useHotkeys";
 import EnemyProjectiles from "./EnemyProjectiles";
 import { GAME_WIDTH, GAME_HEIGHT } from "../constants/game";
 import { VfxManager } from "./VfxManager";
+import { BossTelegraph } from "./BossTelegraph";
 
 export function Arena() {
   const { enemies, abilityActive, status } = useGameStore();
@@ -159,6 +160,8 @@ export function Arena() {
         }}
       >
         <Battlefield />
+
+        <BossTelegraph />
 
         <UpperTerminal />
         <WaveAlert />
